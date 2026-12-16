@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIT Event Hub</title>
+<meta name="claude:search" content="A campus event and workshop hub web app. Students browse club events, register, get a QR ticket, and download attendance certificates; organizers create events, check in attendees by ticket code or QR photo, and issue certificates automatically. Bold cobalt and white design with coral accents, like an event ticketing portal such as Eventbrite for a college.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131f,#eef1fb);--mut:light-dark(#5a6178,#a3abc4);--blue:#1240e0;--pale:light-dark(#eef2ff,#141a33);--line:light-dark(#dbe1f5,#262e4d);--acc:#ff5a36;--card:light-dark(#fff,#10152a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.pri{background:var(--acc);color:#fff}.sec{background:var(--pale);color:var(--ink);border:1px solid var(--line)}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mut)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff}
+.nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:14px}
+.logo{font:700 22px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+.logo i{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;font-style:normal;font-size:17px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#dfe6ff;padding:0 14px}
+.tabs button[aria-current=true]{background:#fff;color:var(--blue)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding-block:36px 44px}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{color:#dfe6ff;max-width:56ch;font-size:17px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:20px}
+.stats b{display:block;font:700 34px "Space Grotesk",sans-serif;color:#fff}
+.stats span{color:#c4cffd;font-size:14px}
+.tix{position:relative;height:250px}
+.tk{position:absolute;width:78%;background:#fff;color:#10131f;border-radius:16px;padding:18px 20px;box-shadow:0 18px 40px #0004;display:grid;grid-template-columns:1fr 70px;gap:12px}
+.tk:nth-child(1){top:0;left:0;transform:rotate(-4deg)}
+.tk:nth-child(2){top:70px;left:12%;transform:rotate(2deg)}
+.tk:nth-child(3){top:140px;left:22%;transform:rotate(-1deg);border-top:6px solid var(--acc)}
+.tk h3{font-size:18px}.tk small{color:#5a6178}
+.tk .q{width:70px;height:70px;background:repeating-conic-gradient(#10131f 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:6px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.tix{height:230px}}
+</style>
+<header>
+  <div class="wrap nav">
+    <div class="logo"><i>✦</i>CIT Event Hub</div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+  <div class="wrap hero" id="hero">
+    <div>
+      <h1>Every club event, one ticket, instant certificates</h1>
+      <p>Browse workshops, hackathons and symposiums across Chennai Institute of Technology. Register in one tap, show your QR at the door, and get your certificate the moment the event ends.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="tix" aria-hidden="true">
+      <div class="tk"><div><small>CSE Dept · Workshop</small><h3>GenAI with LLMs</h3><small>Ticket CIT-4821</small></div><div class="q"></div></div>
+      <div class="tk"><div><small>Coding Club · Hackathon</small><h3>Code Rush 24h</h3><small>Ticket CIT-7310</small></div><div class="q"></div></div>
+      <div class="tk"><div><small>Certificate issued</small><h3>Checked in ✓</h3><small>Auto-generated on attendance</small></div><div class="q"></div></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding-block:32px 60px}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:20px}
+.bar h2{font-size:30px;margin-inline-end:auto}
+.bar input,.bar select{width:auto;flex:1 1 180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.ev .top{background:var(--pale);padding:16px 18px;display:flex;justify-content:space-between;gap:10px;align-items:start}
+.date{background:var(--blue);color:#fff;border-radius:10px;padding:6px 10px;text-align:center;font:700 20px/1 "Space Grotesk",sans-serif}
+.date small{display:block;font:600 12px Inter,sans-serif;margin-top:3px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.ev .body{padding:16px 18px;display:grid;gap:8px;flex:1}
+.ev h3{font-size:20px}
+.ev p{margin:0;color:var(--mut);font-size:15px}
+.meta{font-size:14px;color:var(--mut)}
+.seat{height:8px;background:var(--pale);border-radius:99px;overflow:hidden}
+.seat i{display:block;height:100%;background:var(--acc)}
+.ev .foot{padding:0 18px 18px;display:flex;gap:8px}
+.ev .foot button{flex:1}
+.note{font-size:13px;color:var(--mut);margin:18px 0 0}
+.empty{padding:40px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:16px}
+</style>
+<main class="wrap">
+
+<section class="view on" id="v-events">
+  <div class="bar">
+    <h2>Upcoming events</h2>
+    <input id="q" placeholder="Search events, clubs, speakers" aria-label="Search events">
+    <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+  </div>
+  <div class="grid" id="evGrid"></div>
+  <p class="note">Sample events are shown so you can try the full flow. Data is saved in this browser only.</p>
+</section>
+
+<style>
+.tlist{display:grid;gap:16px}
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;border-inline-start:6px solid var(--blue)}
+.ticket.att{border-inline-start-color:var(--acc)}
+.ticket h3{font-size:20px;margin-bottom:4px}
+.qrbox{background:#fff;padding:8px;border-radius:10px;width:132px;height:132px}
+.qrbox img,.qrbox canvas{width:100%!important;height:100%!important}
+.code{font:700 18px "Space Grotesk",monospace;letter-spacing:.04em}
+.status{font-weight:600;font-size:14px}
+.ok{color:#0a8f4e}.wait{color:var(--mut)}
+@media(max-width:520px){.ticket{grid-template-columns:1fr}.qrbox{justify-self:start}}
+</style>
+<section class="view" id="v-tickets">
+  <div class="bar">
+    <h2>My tickets</h2>
+    <input id="myReg" placeholder="Enter your register number" aria-label="Register number">
+    <button class="pri" id="findT">Show tickets</button>
+  </div>
+  <div class="tlist" id="tList"><div class="empty">Enter your register number to see your QR tickets.</div></div>
+</section>
+
+<style>
+.org{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px}
+.panel h3{font-size:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--pale);border-radius:12px;padding:12px}
+.kpi b{display:block;font:700 28px "Space Grotesk",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.mini{min-height:36px;padding:0 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 160px}
+@media(max-width:860px){.org{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-org">
+  <div class="bar"><h2>Organizer desk</h2></div>
+  <div class="org">
+    <form class="panel" id="newEv">
+      <h3>Create an event</h3>
+      <label>Event title<input name="title" required placeholder="e.g. Flutter App Dev Bootcamp"></label>
+      <div class="two">
+        <label>Club / department<input name="club" required placeholder="IEEE Student Branch"></label>
+        <label>Category<select name="cat"><option>Workshop</option><option>Hackathon</option><option>Seminar</option><option>Symposium</option><option>Cultural</option><option>Sports</option></select></label>
+      </div>
+      <div class="two">
+        <label>Date<input name="date" type="date" required></label>
+        <label>Time<input name="time" type="time" value="10:00" required></label>
+      </div>
+      <div class="two">
+        <label>Venue<input name="venue" required placeholder="Seminar Hall A"></label>
+        <label>Seats<input name="seats" type="number" min="1" value="60" required></label>
+      </div>
+      <label>Description<textarea name="desc" rows="3" placeholder="What students will learn"></textarea></label>
+      <button class="pri" type="submit">Publish event</button>
+    </form>
+    <div class="panel">
+      <h3>Manage &amp; check in</h3>
+      <label>Event<select id="mEv"></select></label>
+      <div class="kpis" id="mKpi"></div>
+      <div class="row">
+        <input id="ciCode" placeholder="Ticket code, e.g. CIT-4821" aria-label="Ticket code">
+        <button class="pri" id="ciBtn">Check in</button>
+      </div>
+      <label>Or upload a photo of the QR ticket<input type="file" id="ciFile" accept="image/*"></label>
+      <div class="status" id="ciMsg" role="status"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Reg. No.</th><th>Ticket</th><th>Status</th><th></th></tr></thead><tbody id="mRows"></tbody></table></div>
+      <div class="row"><button class="sec" id="issueAll">Issue certificates to all attendees</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.certs{display:grid;gap:22px}
+.certs canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.cwrap{display:grid;gap:8px}
+</style>
+<section class="view" id="v-certs">
+  <div class="bar">
+    <h2>My certificates</h2>
+    <input id="cReg" placeholder="Enter your register number" aria-label="Register number">
+    <button class="pri" id="findC">Get certificates</button>
+  </div>
+  <div class="certs" id="cList"><div class="empty">Certificates appear here automatically once you are checked in and the organizer issues them.</div></div>
+  <p class="note">To save a certificate, right-click it (or long-press on a phone) and choose Save image.</p>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.mbox{background:var(--card);border-radius:18px;padding:22px;width:min(460px,100%);display:grid;gap:12px;max-height:92vh;overflow:auto}
+.mbox h3{font-size:22px}
+footer{background:var(--blue);color:#c4cffd;padding:22px 0;font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;display:none;z-index:10}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <form class="mbox" id="regForm">
+    <h3 id="mTitle">Register</h3>
+    <div class="meta" id="mInfo"></div>
+    <label>Full name<input name="name" required placeholder="Keerthivasan V"></label>
+    <label>Register number<input name="reg" required placeholder="2104251040433"></label>
+    <div class="two">
+      <label>Department<input name="dept" required placeholder="CSE"></label>
+      <label>Year<select name="yr"><option>I</option><option selected>II</option><option>III</option><option>IV</option></select></label>
+    </div>
+    <label>College email<input name="email" type="email" required placeholder="name@citchennai.net"></label>
+    <div class="row"><button type="button" class="sec" id="mClose">Cancel</button><button class="pri" type="submit">Confirm &amp; get ticket</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<footer><div class="wrap">CIT Event Hub · Chennai Institute of Technology, Kundrathur · Built for the campus problem-solving workshop</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='citEventHub.v1';
+const iso=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const seed=()=>({events:[
+ {id:'e1',title:'GenAI & LLM Hands-on Workshop',club:'Dept. of CSE',cat:'Workshop',date:plus(3),time:'10:00',venue:'Seminar Hall A',seats:80,desc:'Build a natural-language to SQL assistant with open LLMs, prompt design and evaluation.'},
+ {id:'e2',title:'Code Rush 24-hour Hackathon',club:'Coding Club',cat:'Hackathon',date:plus(7),time:'09:00',venue:'Innovation Centre',seats:120,desc:'Teams of 3–4 solve real campus problem statements. Prizes for top three teams.'},
+ {id:'e3',title:'Flutter App Dev Bootcamp',club:'Google Developer Student Club',cat:'Workshop',date:plus(10),time:'14:00',venue:'Lab 3, Block B',seats:60,desc:'From zero to a published Android app in one afternoon.'},
+ {id:'e4',title:'Cloud Careers Talk',club:'IEEE Student Branch',cat:'Seminar',date:plus(5),time:'11:30',venue:'Auditorium',seats:300,desc:'Industry speakers on DevOps, cloud certifications and placements.'},
+ {id:'e5',title:'Techno-cultural Symposium',club:'Student Council',cat:'Symposium',date:plus(14),time:'09:30',venue:'Main Ground',seats:500,desc:'Paper presentation, project expo, quiz and cultural night.'},
+ {id:'e6',title:'Big Data with Spark MLlib',club:'Dept. of AI & DS',cat:'Workshop',date:plus(-2),time:'10:00',venue:'Lab 1, Block A',seats:50,desc:'Pattern mining on real-world healthcare data using PySpark.'}
+],regs:[
+ {id:'CIT-4821',ev:'e6',name:'Keerthivasan V',reg:'2104251040433',dept:'CSE',yr:'II',email:'keerthivasan@citchennai.net',at:true,cert:true},
+ {id:'CIT-5530',ev:'e6',name:'Yogesh V',reg:'2104251040455',dept:'CSE',yr:'II',email:'yogesh@citchennai.net',at:true,cert:false},
+ {id:'CIT-6190',ev:'e6',name:'Kiran Kumar E',reg:'2104251040412',dept:'CSE',yr:'II',email:'kiran@citchennai.net',at:false,cert:false},
+ {id:'CIT-7310',ev:'e1',name:'Keerthivasan V',reg:'2104251040433',dept:'CSE',yr:'II',email:'keerthivasan@citchennai.net',at:false,cert:false}
+]});
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db||!db.events)db=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)};
+const evById=id=>db.events.find(e=>e.id===id);
+const regsOf=id=>db.regs.filter(r=>r.ev===id);
+const fmt=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const longDate=d=>{const x=fmt(d);return x.getDate()+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][x.getMonth()]+' '+x.getFullYear()};
+const past=e=>e.date<iso(new Date());
+
+// tabs
+const TABS=[['events','Events'],['tickets','My tickets'],['org','Organizer'],['certs','Certificates']];
+$('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-v="${k}">${l}</button>`).join('');
+const show=v=>{
+  if(!TABS.some(t=>t[0]===v))v='events';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  $('#hero').style.display=v==='events'?'':'none';
+  if(v==='org')renderOrg();
+};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;show(b.dataset.v)}};
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+// stats + events
+const renderStats=()=>{
+  const up=db.events.filter(e=>!past(e)).length,att=db.regs.filter(r=>r.at).length,c=db.regs.filter(r=>r.cert).length;
+  $('#stats').innerHTML=[[up,'upcoming events'],[db.regs.length,'registrations'],[att,'checked in'],[c,'certificates issued']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+};
+const cats=['Workshop','Hackathon','Seminar','Symposium','Cultural','Sports'];
+$('#cat').innerHTML+=cats.map(c=>`<option>${c}</option>`).join('');
+const renderEvents=()=>{
+  const q=$('#q').value.trim().toLowerCase(),c=$('#cat').value;
+  const list=db.events.filter(e=>(!c||e.cat===c)&&(!q||(e.title+e.club+e.desc+e.venue).toLowerCase().includes(q))).sort((a,b)=>past(a)-past(b)||a.date.localeCompare(b.date));
+  $('#evGrid').innerHTML=list.length?list.map(e=>{
+    const n=regsOf(e.id).length,full=n>=e.seats,d=fmt(e.date),p=past(e);
+    return `<article class="ev"><div class="top"><div><span class="chip">${esc(e.cat)}</span><div class="meta" style="margin-top:8px">${esc(e.club)}</div></div><div class="date">${d.getDate()}<small>${MON[d.getMonth()]}</small></div></div>
+    <div class="body"><h3>${esc(e.title)}</h3><p>${esc(e.desc)}</p><div class="meta">${esc(e.time)} · ${esc(e.venue)}</div>
+    <div class="seat" aria-label="${n} of ${e.seats} seats taken"><i style="width:${Math.min(100,n/e.seats*100)}%"></i></div><div class="meta">${n} / ${e.seats} seats taken</div></div>
+    <div class="foot"><button class="${p||full?'sec':'pri'}" data-reg="${esc(e.id)}" ${p||full?'disabled':''}>${p?'Event completed':full?'Houseful':'Register'}</button></div></article>`}).join(''):'<div class="empty">No events match your search.</div>';
+  renderStats();
+};
+$('#q').oninput=renderEvents;$('#cat').onchange=renderEvents;
+
+// register modal
+let cur=null;
+$('#evGrid').onclick=e=>{const b=e.target.closest('[data-reg]');if(!b)return;cur=evById(b.dataset.reg);$('#mTitle').textContent='Register: '+cur.title;$('#mInfo').textContent=longDate(cur.date)+' · '+cur.time+' · '+cur.venue;$('#modal').classList.add('on');$('#regForm').name.focus()};
+const closeM=()=>{$('#modal').classList.remove('on');$('#regForm').reset()};
+$('#mClose').onclick=closeM;
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+const newCode=()=>{let c;do{c='CIT-'+Math.floor(1000+Math.random()*9000)}while(db.regs.some(r=>r.id===c));return c};
+$('#regForm').onsubmit=e=>{
+  e.preventDefault();const f=new FormData(e.target),reg=f.get('reg').trim();
+  if(db.regs.some(r=>r.ev===cur.id&&r.reg===reg)){toast('You are already registered for this event');return}
+  const r={id:newCode(),ev:cur.id,name:f.get('name').trim(),reg,dept:f.get('dept').trim(),yr:f.get('yr'),email:f.get('email').trim(),at:false,cert:false};
+  db.regs.push(r);save();closeM();renderEvents();
+  $('#myReg').value=reg;location.hash='tickets';show('tickets');renderTickets();toast('Registered! Ticket '+r.id);
+};
+
+// tickets
+const qr=(el,text)=>{try{new QRCode(el,{text,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.textContent=text}};
+const renderTickets=()=>{
+  const reg=$('#myReg').value.trim();if(!reg)return;
+  const mine=db.regs.filter(r=>r.reg===reg);
+  $('#tList').innerHTML=mine.length?mine.map(r=>{const e=evById(r.ev)||{};return `<div class="ticket ${r.at?'att':''}"><div><div class="meta">${esc(e.club)} · ${esc(e.cat)}</div><h3>${esc(e.title)}</h3><div class="meta">${e.date?longDate(e.date):''} · ${esc(e.time)} · ${esc(e.venue)}</div><div class="code" style="margin-top:10px">${esc(r.id)}</div><div class="meta">${esc(r.name)} · ${esc(r.dept)} ${esc(r.yr)} Year</div><div class="status ${r.at?'ok':'wait'}" style="margin-top:6px">${r.at?(r.cert?'Attended · Certificate ready':'Attended · Certificate pending'):'Show this QR at the venue'}</div></div><div class="qrbox" data-q="${esc(r.id)}"></div></div>`}).join(''):'<div class="empty">No tickets found for this register number.</div>';
+  document.querySelectorAll('[data-q]').forEach(el=>qr(el,el.dataset.q));
+};
+$('#findT').onclick=renderTickets;$('#myReg').onkeydown=e=>{if(e.key==='Enter')renderTickets()};
+
+// organizer
+$('#newEv').date.value=plus(7);
+$('#newEv').onsubmit=e=>{
+  e.preventDefault();const f=new FormData(e.target);
+  const ev={id:'e'+Date.now(),title:f.get('title').trim(),club:f.get('club').trim(),cat:f.get('cat'),date:f.get('date'),time:f.get('time'),venue:f.get('venue').trim(),seats:+f.get('seats'),desc:f.get('desc').trim()};
+  db.events.push(ev);save();e.target.reset();e.target.date.value=plus(7);renderEvents();renderOrg(ev.id);toast('Event published');
+};
+const renderOrg=sel=>{
+  const s=$('#mEv'),keep=sel||s.value;
+  s.innerHTML=[...db.events].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<option value="${esc(e.id)}">${esc(e.title)} (${longDate(e.date)})</option>`).join('');
+  if(keep&&evById(keep))s.value=keep;else if(evById('e6'))s.value='e6';
+  const rs=regsOf(s.value),at=rs.filter(r=>r.at).length;
+  $('#mKpi').innerHTML=[[rs.length,'registered'],[at,'checked in'],[rs.length?Math.round(at/rs.length*100)+'%':'–','turnout']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#mRows').innerHTML=rs.length?rs.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.reg)}</td><td>${esc(r.id)}</td><td class="${r.at?'ok':'wait'}">${r.at?(r.cert?'Certified':'Present'):'Registered'}</td><td>${r.at?(r.cert?'':`<button class="sec mini" data-cert="${esc(r.id)}">Issue cert</button>`):`<button class="pri mini" data-in="${esc(r.id)}">Check in</button>`}</td></tr>`).join(''):'<tr><td colspan="5" class="meta">No registrations yet.</td></tr>';
+};
+$('#mEv').onchange=()=>{$('#ciMsg').textContent='';renderOrg()};
+const checkIn=code=>{
+  code=code.trim().toUpperCase();const r=db.regs.find(x=>x.id===code),m=$('#ciMsg');
+  if(!r){m.className='status';m.style.color='var(--acc)';m.textContent='No ticket found with code '+code;return}
+  if(r.ev!==$('#mEv').value){const e=evById(r.ev);m.style.color='var(--acc)';m.textContent='This ticket is for "'+(e?e.title:'another event')+'"';return}
+  if(r.at){m.style.color='var(--mut)';m.textContent=r.name+' is already checked in';return}
+  r.at=true;save();m.style.color='#0a8f4e';m.textContent='✓ '+r.name+' ('+r.reg+') checked in';renderOrg();renderEvents();
+};
+$('#ciBtn').onclick=()=>{checkIn($('#ciCode').value);$('#ciCode').value=''};
+$('#ciCode').onkeydown=e=>{if(e.key==='Enter'){checkIn(e.target.value);e.target.value=''}};
+$('#ciFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,1000/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height);let r=null;try{r=window.jsQR&&jsQR(d.data,c.width,c.height)}catch(err){}
+    if(r&&r.data)checkIn(r.data);else{$('#ciMsg').style.color='var(--acc)';$('#ciMsg').textContent='Could not read a QR code in that photo. Type the ticket code instead.'}
+    URL.revokeObjectURL(img.src);e.target.value=''};
+  img.src=URL.createObjectURL(f);
+};
+$('#mRows').onclick=e=>{
+  const i=e.target.closest('[data-in]'),c=e.target.closest('[data-cert]');
+  if(i)checkIn(i.dataset.in);
+  if(c){const r=db.regs.find(x=>x.id===c.dataset.cert);r.cert=true;save();renderOrg();renderStats();toast('Certificate issued to '+r.name)}
+};
+$('#issueAll').onclick=()=>{const rs=regsOf($('#mEv').value).filter(r=>r.at&&!r.cert);rs.forEach(r=>r.cert=true);save();renderOrg();renderStats();toast(rs.length?rs.length+' certificate(s) issued':'No new attendees to certify')};
+
+// certificates
+const drawCert=(cv,r,e)=>{
+  const W=1600,H=1130;cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#1240e0';x.fillRect(0,0,W,150);x.fillRect(0,H-40,W,40);
+  x.fillStyle='#ff5a36';x.fillRect(0,150,W,12);
+  x.strokeStyle='#1240e0';x.lineWidth=4;x.strokeRect(40,200,W-80,H-280);
+  x.fillStyle='#fff';x.font='700 46px "Space Grotesk",sans-serif';x.textAlign='center';x.fillText('CHENNAI INSTITUTE OF TECHNOLOGY',W/2,90);
+  x.font='500 26px Inter,sans-serif';x.fillText(e.club,W/2,130);
+  x.fillStyle='#10131f';x.font='700 78px "Space Grotesk",sans-serif';x.fillText('Certificate of Participation',W/2,330);
+  x.fillStyle='#5a6178';x.font='400 32px Inter,sans-serif';x.fillText('This is to certify that',W/2,420);
+  x.fillStyle='#1240e0';x.font='700 70px "Space Grotesk",sans-serif';x.fillText(r.name,W/2,510);
+  x.fillStyle='#5a6178';x.font='400 30px Inter,sans-serif';
+  x.fillText('Reg. No. '+r.reg+' · '+r.yr+' Year '+r.dept,W/2,565);
+  x.fillText('has successfully participated in the '+e.cat.toLowerCase(),W/2,640);
+  x.fillStyle='#10131f';x.font='600 48px "Space Grotesk",sans-serif';x.fillText(e.title,W/2,710);
+  x.fillStyle='#5a6178';x.font='400 30px Inter,sans-serif';x.fillText('held on '+longDate(e.date)+' at '+e.venue,W/2,770);
+  x.strokeStyle='#10131f';x.lineWidth=2;[[420,'Event Coordinator'],[1180,'Head of Department']].forEach(([cx,t])=>{x.beginPath();x.moveTo(cx-170,930);x.lineTo(cx+170,930);x.stroke();x.fillStyle='#5a6178';x.font='500 26px Inter,sans-serif';x.fillText(t,cx,970)});
+  x.textAlign='left';x.fillStyle='#5a6178';x.font='400 22px Inter,sans-serif';x.fillText('Certificate ID: '+r.id+'-'+e.id.toUpperCase(),80,H-70);
+  const q=document.createElement('div');qr(q,'CIT Event Hub | '+r.id+' | '+r.name+' | '+e.title);
+  const im=q.querySelector('canvas')||q.querySelector('img');if(im)try{x.drawImage(im,W-250,H-310,170,170)}catch(err){}
+  x.textAlign='right';x.fillText('Scan to verify',W-80,H-120+0);
+};
+const renderCerts=()=>{
+  const reg=$('#cReg').value.trim();if(!reg)return;
+  const mine=db.regs.filter(r=>r.reg===reg&&r.cert&&evById(r.ev));
+  const pend=db.regs.filter(r=>r.reg===reg&&r.at&&!r.cert).length;
+  const L=$('#cList');
+  if(!mine.length){L.innerHTML=`<div class="empty">${pend?'You attended '+pend+' event(s); the organizer has not issued the certificate yet.':'No certificates yet for this register number.'}</div>`;return}
+  L.innerHTML=mine.map((r,i)=>`<div class="cwrap"><canvas id="cv${i}" aria-label="Certificate for ${esc(evById(r.ev).title)}"></canvas></div>`).join('');
+  const go=()=>mine.forEach((r,i)=>drawCert($('#cv'+i),r,evById(r.ev)));
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);
+};
+$('#findC').onclick=renderCerts;$('#cReg').onkeydown=e=>{if(e.key==='Enter')renderCerts()};
+
+renderEvents();
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
